@@ -118,7 +118,7 @@ def test_claude_failure_still_returns_chunks(client, login, claude, error, hint)
     body = r.json()
     assert r.status_code == 200
     assert len(body["chunks"]) == 4
-    assert body["answer"] is None
+    assert body["answer"].startswith("관련 원문을 그대로")
     assert hint in body["answer_error"]
     assert "secret detail" not in r.text
 
@@ -140,7 +140,8 @@ def test_missing_credentials_still_returns_chunks(db_path, embedder, monkeypatch
     sdk = anthropic.Anthropic(
         http_client=httpx2.Client(transport=httpx2.MockTransport(no_network)), max_retries=0
     )
-    c = TestClient(create_app(db_path=db_path, secret=SECRET, embedder=embedder, claude=sdk))
+    c = TestClient(create_app(db_path=db_path, secret=SECRET, embedder=embedder, claude=sdk,
+                              min_score=-1, margin=2))
     token = c.post("/api/login", json={"username": "staff", "password": "demo-staff"}).json()["access_token"]
     body = ask(c, {"Authorization": f"Bearer {token}"}).json()
     assert len(body["chunks"]) == 4
@@ -150,7 +151,7 @@ def test_missing_credentials_still_returns_chunks(db_path, embedder, monkeypatch
 def test_refusal_is_reported(client, login, claude):
     claude.stop_reason = "refusal"
     body = ask(client, login("staff")).json()
-    assert body["answer"] is None
+    assert body["answer"].startswith("관련 원문을 그대로")
     assert "거절" in body["answer_error"]
 
 
