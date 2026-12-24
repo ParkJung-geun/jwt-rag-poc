@@ -76,7 +76,8 @@ def claude():
 
 @pytest.fixture
 def client(db_path, embedder, claude):
-    app = create_app(db_path=db_path, secret=SECRET, embedder=embedder, claude=claude)
+    app = create_app(db_path=db_path, secret=SECRET, embedder=embedder, claude=claude,
+                     min_score=-1, margin=2)
     return TestClient(app)
 
 

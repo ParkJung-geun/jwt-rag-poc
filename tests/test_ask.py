@@ -140,7 +140,8 @@ def test_missing_credentials_still_returns_chunks(db_path, embedder, monkeypatch
     sdk = anthropic.Anthropic(
         http_client=httpx2.Client(transport=httpx2.MockTransport(no_network)), max_retries=0
     )
-    c = TestClient(create_app(db_path=db_path, secret=SECRET, embedder=embedder, claude=sdk))
+    c = TestClient(create_app(db_path=db_path, secret=SECRET, embedder=embedder, claude=sdk,
+                              min_score=-1, margin=2))
     token = c.post("/api/login", json={"username": "staff", "password": "demo-staff"}).json()["access_token"]
     body = ask(c, {"Authorization": f"Bearer {token}"}).json()
     assert len(body["chunks"]) == 4

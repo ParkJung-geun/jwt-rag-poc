@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app import auth, db
 from app.answer import generate_answer
-from app.search import search
+from app.search import MARGIN, MIN_SCORE, search
 
 INDEX = Path(__file__).parent / "static" / "index.html"
 bearer = HTTPBearer(auto_error=False)
@@ -25,7 +25,8 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
 
-def create_app(*, db_path, secret, embedder, claude, model="claude-opus-5-6"):
+def create_app(*, db_path, secret, embedder, claude, model="claude-opus-5-6",
+               min_score=MIN_SCORE, margin=MARGIN):
     app = FastAPI(title="JWT 권한별 RAG PoC")
 
     def current_user(
@@ -56,7 +57,7 @@ def create_app(*, db_path, secret, embedder, claude, model="claude-opus-5-6"):
     @app.post("/api/ask")
     def ask(body: AskRequest, user=Depends(current_user)):
         with db.connect(db_path) as conn:
-            chunks = search(conn, embedder, body.question, user["level"])
+            chunks = search(conn, embedder, body.question, user["level"], min_score, margin)
         answer, answer_error = generate_answer(claude, model, body.question, chunks)
         return {"answer": answer, "answer_error": answer_error, "chunks": chunks}
 
