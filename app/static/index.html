@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>권한별 문서 검색</title>
+<style>
+  :root { --ink:#1d2733; --muted:#5d6b7a; --line:#d8dee5; --bg:#f4f6f8; --accent:#1f5fae;
+          --l1:#2d6a4f; --l2:#8a5a00; --l3:#a12b3a; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); line-height:1.6;
+         font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif; }
+  main { max-width:1040px; margin:0 auto; padding:32px 20px; }
+  h1 { font-size:1.4rem; margin:0 0 4px; }
+  h2 { font-size:1rem; margin:0 0 12px; }
+  .muted { color:var(--muted); margin:0 0 20px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; }
+  #login { max-width:400px; margin:6vh auto 0; }
+  label { display:block; font-size:.9rem; margin-bottom:12px; }
+  input { width:100%; font:inherit; padding:10px 12px; border:1px solid #8b98a6; border-radius:6px; }
+  button { font:inherit; padding:10px 16px; border-radius:6px; border:1px solid var(--line);
+           background:#fff; color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.6; cursor:wait; }
+  :focus-visible { outline:3px solid #8bb8ee; outline-offset:1px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .error { color:var(--l3); }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  #ask { display:flex; gap:8px; margin-bottom:16px; }
+  #ask button { flex:none; }
+  .columns { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+  @media (max-width:760px) { .columns { grid-template-columns:1fr; } }
+  #answer { white-space:pre-wrap; margin:0; }
+  .badge { display:inline-block; color:#fff; font-size:.8rem; border-radius:4px; padding:1px 8px; }
+  .l1 { background:var(--l1); } .l2 { background:var(--l2); } .l3 { background:var(--l3); }
+  #chunks { list-style:none; margin:0; padding:0; }
+  #chunks li { border-top:1px solid var(--line); padding:12px 0; }
+  #chunks li:first-child { border-top:0; padding-top:0; }
+  #chunks p { margin:4px 0 0; white-space:pre-wrap; }
+  .score { color:var(--muted); font-size:.8rem; }
+</style>
+</head>
+<body>
+<main>
+  <section id="login" class="panel">
+    <h1>권한별 문서 검색</h1>
+    <p class="muted">등급에 따라 같은 질문의 답이 달라집니다.</p>
+    <form id="login-form">
+      <label>아이디<input id="username" autocomplete="username" required></label>
+      <label>비밀번호<input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">로그인</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+    <p class="muted" style="margin-bottom:8px">시연 계정 채우기</p>
+    <div class="row" id="demo">
+      <button type="button" data-user="staff">일반</button>
+      <button type="button" data-user="manager">매니저</button>
+      <button type="button" data-user="exec">임원</button>
+    </div>
+  </section>
+
+  <section id="workspace" hidden>
+    <header>
+      <div><strong id="who"></strong> <span id="level" class="badge"></span></div>
+      <button id="logout" type="button">로그아웃</button>
+    </header>
+    <form id="ask">
+      <input id="question" aria-label="질문" maxlength="500" required value="올해 성과급 기준과 재원을 알려줘">
+      <button class="primary">질문</button>
+    </form>
+    <p id="ask-status" role="status" class="muted"></p>
+    <div id="result" class="columns" hidden>
+      <div class="panel">
+        <h2>답변</h2>
+        <p id="answer"></p>
+        <p id="answer-error" class="error"></p>
+      </div>
+      <div class="panel">
+        <h2>근거 청크</h2>
+        <ol id="chunks"></ol>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const LEVELS = { 1: "일반", 2: "매니저", 3: "임원" };
+let token = null;   // 메모리에만 둔다. 새로고침하면 다시 로그인한다.
+let session = 0;    // 로그아웃 뒤 늦게 도착한 이전 유저의 응답을 버리기 위한 번호
+
+function setBadge(el, level) {
+  el.className = `badge l${level}`;
+  el.textContent = `Lv${level} ${LEVELS[level]}`;
+}
+
+function clearResult() {
+  $("result").hidden = true;
+  $("answer").textContent = $("answer-error").textContent = $("ask-status").textContent = "";
+  $("chunks").replaceChildren();
+}
+
+function signOut(message = "") {
+  token = null;
+  session++;
+  clearResult();
+  $("workspace").hidden = true;
+  $("login").hidden = false;
+  $("password").value = "";
+  $("login-error").textContent = message;
+  $("ask").querySelector("button").disabled = false;
+}
+
+async function api(path, options = {}) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(path, { ...options, headers });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(typeof body.detail === "string" ? body.detail : "요청을 처리하지 못했습니다.");
+    error.status = response.status;
+    throw error;
+  }
+  return body;
+}
+
+$("demo").addEventListener("click", event => {
+  const user = event.target.dataset.user;
+  if (!user) return;
+  $("username").value = user;
+  $("password").value = `demo-${user}`;
+});
+
+$("login-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  $("login-error").textContent = "";
+  try {
+    const body = JSON.stringify({ username: $("username").value, password: $("password").value });
+    token = (await api("/api/login", { method: "POST", body })).access_token;
+    const me = await api("/api/me");
+    $("who").textContent = me.name;
+    setBadge($("level"), me.level);
+    $("login").hidden = true;
+    $("workspace").hidden = false;
+    $("question").focus();
+  } catch (error) {
+    signOut(error.message);
+  }
+});
+
+$("logout").addEventListener("click", () => signOut());
+
+$("ask").addEventListener("submit", async event => {
+  event.preventDefault();
+  const current = session;
+  const button = $("ask").querySelector("button");
+  clearResult();
+  button.disabled = true;
+  $("ask-status").textContent = "문서를 찾고 답변을 쓰는 중입니다…";
+  try {
+    const body = JSON.stringify({ question: $("question").value });
+    const data = await api("/api/ask", { method: "POST", body });
+    if (current !== session) return;
+    $("ask-status").textContent = "";
+    $("answer").textContent = data.answer ?? "";
+    $("answer-error").textContent = data.answer_error ?? "";
+    $("chunks").replaceChildren(...data.chunks.map((chunk, i) => {
+      const li = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = `[${i + 1}] ${chunk.document} · ${chunk.section} `;
+      const badge = document.createElement("span");
+      setBadge(badge, chunk.min_level);
+      const score = document.createElement("span");
+      score.className = "score";
+      score.textContent = ` 유사도 ${chunk.score.toFixed(2)}`;
+      const content = document.createElement("p");
+      content.textContent = chunk.content;
+      li.append(title, badge, score, content);
+      return li;
+    }));
+    $("result").hidden = false;
+  } catch (error) {
+    if (current !== session) return;
+    if (error.status === 401) signOut("로그인이 만료되었습니다. 다시 로그인하세요.");
+    else $("ask-status").textContent = error.message;
+  } finally {
+    if (current === session) button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
