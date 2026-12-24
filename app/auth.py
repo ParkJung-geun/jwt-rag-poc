@@ -1,6 +1,6 @@
 """비밀번호 검증과 JWT 발급/검증.
 
-JWT는 "누구인지"만 증명한다. 권한은 토큰이 아니라 요청마다 DB에서 읽으므로,
+JWT는 "누구인지"만 증명한다. 등급은 담지 않고 요청마다 DB에서 읽으므로,
 강등이나 승급이 이미 발급된 토큰에도 바로 반영된다.
 """
 import time
@@ -31,23 +31,15 @@ def authenticate(conn, username, password):
     return user
 
 
-def issue_token(user, secret):
+def issue_token(user_id, secret):
     now = int(time.time())
     return jwt.encode(
-        {
-            "sub": str(user["id"]),
-            # 강등 비교 시연용이다. 서버는 이 값으로 권한을 판단하지 않는다.
-            "level": user["level"],
-            "iat": now,
-            "exp": now + TOKEN_TTL_SECONDS,
-        },
-        secret,
-        ALGORITHM,
+        {"sub": str(user_id), "iat": now, "exp": now + TOKEN_TTL_SECONDS}, secret, ALGORITHM
     )
 
 
 def user_from_token(conn, token, secret):
-    """유효한 토큰이면 현재 DB의 유저 정보(+ 토큰에 적힌 등급), 아니면 None."""
+    """유효한 토큰이면 현재 유저 행, 아니면 None."""
     try:
         payload = jwt.decode(
             token, secret, algorithms=[ALGORITHM], options={"require": ["sub", "exp"]}
@@ -55,5 +47,4 @@ def user_from_token(conn, token, secret):
         user_id = int(payload["sub"])
     except (jwt.InvalidTokenError, ValueError):
         return None
-    user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
-    return dict(user, token_level=payload.get("level")) if user else None
+    return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()

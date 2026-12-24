@@ -118,7 +118,7 @@ def test_claude_failure_still_returns_chunks(client, login, claude, error, hint)
     body = r.json()
     assert r.status_code == 200
     assert len(body["chunks"]) == 4
-    assert body["answer"].startswith("관련 원문을 그대로")
+    assert body["answer"] is None
     assert hint in body["answer_error"]
     assert "secret detail" not in r.text
 
@@ -151,7 +151,7 @@ def test_missing_credentials_still_returns_chunks(db_path, embedder, monkeypatch
 def test_refusal_is_reported(client, login, claude):
     claude.stop_reason = "refusal"
     body = ask(client, login("staff")).json()
-    assert body["answer"].startswith("관련 원문을 그대로")
+    assert body["answer"] is None
     assert "거절" in body["answer_error"]
 
 

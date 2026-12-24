@@ -20,26 +20,10 @@ NO_CHUNKS = "조회 가능한 문서에서 답을 찾을 수 없습니다."
 NEEDS_AUTH = "Claude API 인증 정보가 없거나 올바르지 않습니다. README의 인증 설정을 확인하세요."
 
 
-def excerpt(chunks):
-    """LLM 없이 상위 2개 청크의 원문을 그대로 보여 준다."""
-    lines = [f"{c['section']}: {c['content']} [{i}]" for i, c in enumerate(chunks[:2], start=1)]
-    return "관련 원문을 그대로 보여 드립니다.\n\n" + "\n\n".join(lines)
-
-
 def generate_answer(claude, model, question, chunks):
-    """(답변, 안내 문구)를 돌려준다. claude가 None이면 키가 없는 것이다.
-
-    LLM을 쓸 수 없거나 호출이 실패하면 원문 발췌로 답한다.
-    """
+    """(답변, 안내 문구)를 돌려준다. 실패해도 예외 대신 안내 문구를 준다."""
     if not chunks:
         return NO_CHUNKS, None
-    if claude is None:
-        return excerpt(chunks), None
-    answer, notice = _ask_claude(claude, model, question, chunks)
-    return answer or excerpt(chunks), notice
-
-
-def _ask_claude(claude, model, question, chunks):
 
     sources = [
         {"번호": i, "문서": c["document"], "섹션": c["section"], "내용": c["content"]}

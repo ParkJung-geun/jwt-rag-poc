@@ -19,22 +19,14 @@ def claims(**extra):
 def test_login_token_identifies_the_user(client, login):
     r = client.get("/api/me", headers=login("manager"))
     assert r.status_code == 200
-    assert r.json() == {"username": "manager", "name": "김매니저", "level": 2, "token_level": 2, "llm": True}
+    assert r.json() == {"username": "manager", "name": "김매니저", "level": 2}
 
 
-def test_token_records_level_and_expiry(client):
+def test_token_does_not_carry_level(client):
     r = client.post("/api/login", json={"username": "exec", "password": password_for("exec")})
     payload = jwt.decode(r.json()["access_token"], SECRET, algorithms=["HS256"])
-    assert set(payload) == {"sub", "level", "iat", "exp"}
-    assert payload["level"] == 3
+    assert set(payload) == {"sub", "iat", "exp"}
     assert payload["exp"] - payload["iat"] == 30 * 60
-
-
-def test_level_written_in_token_is_not_trusted(client):
-    # 서명이 맞아도 권한은 DB 값이다. 1번 유저는 일반 등급이다.
-    token = jwt.encode(claims(level=3), SECRET, "HS256")
-    body = client.get("/api/me", headers=bearer(token)).json()
-    assert (body["level"], body["token_level"]) == (1, 3)
 
 
 def test_wrong_password_and_unknown_user_look_the_same(client):

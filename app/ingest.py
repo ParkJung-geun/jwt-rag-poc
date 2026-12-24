@@ -44,9 +44,9 @@ class DemoUser:
 
 
 DEMO_USERS = [
-    DemoUser("staff", "Lee", 1),
-    DemoUser("manager", "Kim", 2),
-    DemoUser("exec", "Park", 3),
+    DemoUser("staff", "이사원", 1),
+    DemoUser("manager", "김매니저", 2),
+    DemoUser("exec", "박임원", 3),
 ]
 
 
@@ -101,9 +101,6 @@ def ingest(db_path, folder, embedder):
 
     with db.connect(db_path) as conn:
         db.init_schema(conn)
-        # 청크가 새로 만들어지므로 그 청크를 근거로 한 대화도 지운다.
-        conn.execute("DELETE FROM messages")
-        conn.execute("DELETE FROM chats")
         conn.execute("DELETE FROM chunks")
         conn.executemany(
             "INSERT INTO chunks (document, section, content, min_level, embedding) VALUES (?,?,?,?,?)",

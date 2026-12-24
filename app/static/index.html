@@ -11,323 +11,119 @@
   [hidden] { display:none !important; }
   body { margin:0; background:var(--bg); color:var(--ink); line-height:1.6;
          font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif; }
+  main { max-width:1040px; margin:0 auto; padding:32px 20px; }
   h1 { font-size:1.4rem; margin:0 0 4px; }
   h2 { font-size:1rem; margin:0 0 12px; }
-  .muted { color:var(--muted); }
-  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; }
-  #login { max-width:400px; margin:8vh auto; padding:24px; }
+  .muted { color:var(--muted); margin:0 0 20px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; }
+  #login { max-width:400px; margin:6vh auto 0; }
   label { display:block; font-size:.9rem; margin-bottom:12px; }
-  input, select { font:inherit; padding:8px 12px; border:1px solid #8b98a6; border-radius:6px; background:#fff; }
-  input { width:100%; }
-  button { font:inherit; padding:8px 14px; border-radius:6px; border:1px solid var(--line);
+  input { width:100%; font:inherit; padding:10px 12px; border:1px solid #8b98a6; border-radius:6px; }
+  button { font:inherit; padding:10px 16px; border-radius:6px; border:1px solid var(--line);
            background:#fff; color:var(--ink); cursor:pointer; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
   button:disabled { opacity:.6; cursor:wait; }
   :focus-visible { outline:3px solid #8bb8ee; outline-offset:1px; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
   .error { color:var(--l3); }
-  .badge { display:inline-block; color:#fff; font-size:.8rem; border-radius:4px; padding:1px 8px; white-space:nowrap; }
-  .l1 { background:var(--l1); } .l2 { background:var(--l2); } .l3 { background:var(--l3); }
-  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:12px 20px;
-           background:#fff; border-bottom:1px solid var(--line); }
-  header .space { flex:1; }
-  #mismatch { margin:0; padding:8px 20px; background:#fff3cd; border-bottom:1px solid #e6c96a; }
-  #layout { display:grid; grid-template-columns:220px minmax(0,1fr) 300px; gap:16px; padding:16px 20px; align-items:start; }
-  @media (max-width:900px) { #layout { grid-template-columns:minmax(0,1fr); } }
-  #chats { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
-  #chats button { text-align:left; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-  #chats button[aria-current] { border-color:var(--accent); background:#eaf2fc; }
-  #new-chat { width:100%; }
-  article { margin-bottom:20px; }
-  .question { background:#eaf2fc; border-radius:8px; padding:8px 14px; margin-bottom:8px; }
-  .answer { white-space:pre-wrap; margin:0 0 8px; }
-  .locked { color:var(--l3); background:#fbeaec; border-radius:8px; padding:10px 14px; }
-  .sources { list-style:none; margin:0; padding:8px 0 0; border-top:1px solid var(--line); font-size:.9rem; }
-  a { color:var(--accent); }
-  .score { color:var(--muted); font-size:.8rem; }
-  #ask { display:flex; gap:8px; }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  #ask { display:flex; gap:8px; margin-bottom:16px; }
   #ask button { flex:none; }
-  #source-body p { white-space:pre-wrap; }
-  #admin { padding:16px 20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:16px; align-items:start; }
-  table { width:100%; border-collapse:collapse; font-size:.9rem; }
-  th, td { text-align:left; padding:6px 8px; border-top:1px solid var(--line); }
+  .columns { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+  @media (max-width:760px) { .columns { grid-template-columns:1fr; } }
+  #answer { white-space:pre-wrap; margin:0; }
+  .badge { display:inline-block; color:#fff; font-size:.8rem; border-radius:4px; padding:1px 8px; }
+  .l1 { background:var(--l1); } .l2 { background:var(--l2); } .l3 { background:var(--l3); }
+  #chunks { list-style:none; margin:0; padding:0; }
+  #chunks li { border-top:1px solid var(--line); padding:12px 0; }
+  #chunks li:first-child { border-top:0; padding-top:0; }
+  #chunks p { margin:4px 0 0; white-space:pre-wrap; }
+  .score { color:var(--muted); font-size:.8rem; }
 </style>
 </head>
 <body>
-
-<section id="login" class="panel">
-  <h1>권한별 문서 검색</h1>
-  <p class="muted">등급에 따라 같은 질문의 답이 달라집니다.</p>
-  <form id="login-form">
-    <label>아이디<input id="username" autocomplete="username" required></label>
-    <label>비밀번호<input id="password" type="password" autocomplete="current-password" required></label>
-    <button class="primary">로그인</button>
-    <p id="login-error" class="error" role="alert"></p>
-  </form>
-  <p class="muted">시연 계정 채우기</p>
-  <div class="row" id="demo">
-    <button type="button" data-user="staff">Staff</button>
-    <button type="button" data-user="manager">Manager</button>
-    <button type="button" data-user="exec">Executive (Admin)</button>
-  </div>
-</section>
-
-<div id="workspace" hidden>
-  <header>
-    <strong id="who"></strong>
-    <span>지금 DB 권한 <span id="db-level"></span></span>
-    <span>토큰에 적힌 권한 <span id="token-level"></span></span>
-    <span id="mode" class="muted"></span>
-    <span class="space"></span>
-    <button id="admin-button" type="button" hidden>권한 관리</button>
-    <button id="logout" type="button">로그아웃</button>
-  </header>
-  <p id="mismatch" role="status" hidden></p>
-  <p id="status" class="error" role="alert" style="margin:8px 20px 0"></p>
-
-  <section id="admin" hidden>
-    <div class="panel"><h2>사용자 권한</h2><table id="users"></table></div>
-    <div class="panel"><h2>문서 섹션 등급</h2><table id="sections"></table></div>
+<main>
+  <section id="login" class="panel">
+    <h1>권한별 문서 검색</h1>
+    <p class="muted">등급에 따라 같은 질문의 답이 달라집니다.</p>
+    <form id="login-form">
+      <label>아이디<input id="username" autocomplete="username" required></label>
+      <label>비밀번호<input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">로그인</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+    <p class="muted" style="margin-bottom:8px">시연 계정 채우기</p>
+    <div class="row" id="demo">
+      <button type="button" data-user="staff">일반</button>
+      <button type="button" data-user="manager">매니저</button>
+      <button type="button" data-user="exec">임원</button>
+    </div>
   </section>
 
-  <div id="layout">
-    <nav aria-label="대화 목록">
-      <button id="new-chat" type="button">새 대화</button>
-      <div id="chats"></div>
-    </nav>
-    <main>
-      <div id="messages"></div>
-      <form id="ask">
-        <input id="question" aria-label="질문" maxlength="500" required value="올해 성과급 기준과 재원을 알려줘">
-        <button class="primary">질문</button>
-      </form>
-    </main>
-    <aside class="panel" aria-label="인용 원문">
-      <h2>인용 원문</h2>
-      <div id="source-body"></div>
-    </aside>
-  </div>
-</div>
-
+  <section id="workspace" hidden>
+    <header>
+      <div><strong id="who"></strong> <span id="level" class="badge"></span></div>
+      <button id="logout" type="button">로그아웃</button>
+    </header>
+    <form id="ask">
+      <input id="question" aria-label="질문" maxlength="500" required value="올해 성과급 기준과 재원을 알려줘">
+      <button class="primary">질문</button>
+    </form>
+    <p id="ask-status" role="status" class="muted"></p>
+    <div id="result" class="columns" hidden>
+      <div class="panel">
+        <h2>답변</h2>
+        <p id="answer"></p>
+        <p id="answer-error" class="error"></p>
+      </div>
+      <div class="panel">
+        <h2>근거 청크</h2>
+        <ol id="chunks"></ol>
+      </div>
+    </div>
+  </section>
+</main>
 <script>
 const $ = id => document.getElementById(id);
-const LEVELS = { 1: "Staff", 2: "Manager", 3: "Executive" };
+const LEVELS = { 1: "일반", 2: "매니저", 3: "임원" };
 let token = null;   // 메모리에만 둔다. 새로고침하면 다시 로그인한다.
 let session = 0;    // 로그아웃 뒤 늦게 도착한 이전 유저의 응답을 버리기 위한 번호
-let view = 0;       // 다른 대화를 연 뒤 늦게 도착한 응답을 화면에 붙이지 않기 위한 번호
-let chatId = null;
 
-// 글자는 항상 textContent나 문자열 append로 넣어, HTML이 섞여도 실행되지 않게 한다.
-function el(tag, text = "", className = "") {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  if (className) node.className = className;
-  return node;
+function setBadge(el, level) {
+  el.className = `badge l${level}`;
+  el.textContent = `Lv${level} ${LEVELS[level]}`;
 }
 
-function badge(level) {
-  return el("span", `Lv${level} ${LEVELS[level]}`, `badge l${level}`);
+function clearResult() {
+  $("result").hidden = true;
+  $("answer").textContent = $("answer-error").textContent = $("ask-status").textContent = "";
+  $("chunks").replaceChildren();
 }
 
 function signOut(message = "") {
   token = null;
   session++;
-  view++;
-  chatId = null;
-  for (const id of ["messages", "chats", "users", "sections", "source-body", "who", "db-level", "token-level", "mode"]) {
-    $(id).replaceChildren();
-  }
+  clearResult();
   $("workspace").hidden = true;
   $("login").hidden = false;
   $("password").value = "";
   $("login-error").textContent = message;
-  $("status").textContent = "";
   $("ask").querySelector("button").disabled = false;
 }
 
-async function api(path, method = "GET", body) {
-  const current = session;
+async function api(path, options = {}) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
-  const data = await response.json().catch(() => ({}));
-  // 그사이 로그아웃했다면 결과를 버린다.
-  if (current !== session) throw new Error("stale");
-  if (response.status === 401 && token) signOut("로그인이 만료되었습니다. 다시 로그인하세요.");
+  const response = await fetch(path, { ...options, headers });
+  const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(typeof data.detail === "string" ? data.detail : "요청을 처리하지 못했습니다.");
+    const error = new Error(typeof body.detail === "string" ? body.detail : "요청을 처리하지 못했습니다.");
+    error.status = response.status;
+    throw error;
   }
-  return data;
+  return body;
 }
 
-async function run(work) {
-  const current = session;
-  $("status").textContent = "";
-  try { await work(); }
-  catch (error) { if (current === session) $("status").textContent = error.message; }
-}
-
-async function refreshMe() {
-  const me = await api("/api/me");
-  $("who").textContent = me.name;
-  $("db-level").replaceChildren(badge(me.level));
-  $("token-level").replaceChildren(badge(me.token_level));
-  $("mode").textContent = me.llm ? "벡터 검색 · LLM 답변" : "키워드 검색 · 원문 발췌 (API 키 없음)";
-  $("mismatch").hidden = me.level === me.token_level;
-  $("mismatch").textContent =
-    `토큰에는 Lv${me.token_level}, DB에는 Lv${me.level}입니다. 서버는 DB 권한으로 판단합니다.`;
-  $("admin-button").hidden = me.level < 3;
-  if (me.level < 3) showAdmin(false);
-}
-
-// ---------- 대화 ----------
-async function loadChats() {
-  const chats = await api("/api/chats");
-  $("chats").replaceChildren(...chats.map(chat => {
-    const button = el("button", chat.title);
-    button.type = "button";
-    if (chat.id === chatId) button.setAttribute("aria-current", "true");
-    button.onclick = () => run(async () => { await openChat(chat.id); await loadChats(); });
-    return button;
-  }));
-}
-
-function showHint(text) {
-  $("source-body").replaceChildren(el("p", text, "muted"));
-}
-
-async function openChat(id) {
-  const current = ++view;
-  await refreshMe();
-  const messages = id ? await api(`/api/chats/${id}`) : [];
-  if (current !== view) return;
-  chatId = id;
-  showHint("답변의 번호를 누르면 원문이 열립니다.");
-  $("messages").replaceChildren(...messages.map(messageNode));
-  if (!id) $("messages").append(el("p", "같은 질문도 권한에 따라 답이 달라집니다.", "muted"));
-}
-
-function sourceButton(chunkId, label) {
-  const link = el("a", label);
-  link.href = "#";
-  link.onclick = event => { event.preventDefault(); openSource(chunkId); };
-  return link;
-}
-
-function messageNode(message) {
-  const box = el("article");
-  box.append(el("div", message.question, "question"));
-  if (message.hidden) {
-    box.append(el("div", "지금 권한으로 볼 수 없는 자료를 근거로 한 답변이라 가렸습니다.", "locked"));
-    return box;
-  }
-  const reply = el("div", "", "panel");
-  // 답변 속 [1]은 근거 목록의 첫 번째 청크를 가리킨다.
-  const answer = el("p", "", "answer");
-  for (const part of (message.answer ?? "").split(/(\[\d+\])/)) {
-    const chunk = /^\[\d+\]$/.test(part) && message.chunks[Number(part.slice(1, -1)) - 1];
-    answer.append(chunk ? sourceButton(chunk.id, part) : part);
-  }
-  reply.append(answer);
-  if (message.answer_error) reply.append(el("p", message.answer_error, "error"));
-  const list = el("ul", "", "sources");
-  message.chunks.forEach((chunk, i) => {
-    const item = el("li");
-    item.append(badge(chunk.min_level), " ",
-                sourceButton(chunk.id, `[${i + 1}] ${chunk.document} · ${chunk.section}`));
-    if (chunk.score !== undefined) item.append(el("span", ` 유사도 ${chunk.score.toFixed(2)}`, "score"));
-    list.append(item);
-  });
-  reply.append(list);
-  box.append(reply);
-  return box;
-}
-
-// 누를 때마다 서버가 권한을 다시 검사한다.
-function openSource(chunkId) {
-  const current = view;
-  run(async () => {
-    try {
-      const chunk = await api(`/api/chunks/${chunkId}`);
-      if (current !== view) return;
-      const title = el("strong", `${chunk.document} · ${chunk.section} `);
-      $("source-body").replaceChildren(title, badge(chunk.min_level), el("p", chunk.content));
-    } catch (error) {
-      if (current === view) $("source-body").replaceChildren(el("div", error.message, "locked"));
-    }
-    await refreshMe();
-  });
-}
-
-$("ask").addEventListener("submit", event => {
-  event.preventDefault();
-  const current = view, mine = session;
-  const button = $("ask").querySelector("button");
-  button.disabled = true;
-  button.textContent = "찾는 중";
-  run(async () => {
-    const message = await api("/api/ask", "POST", { question: $("question").value, chat_id: chatId });
-    if (current === view) {
-      if (!chatId) $("messages").replaceChildren();
-      chatId = message.chat_id;
-      const node = messageNode(message);
-      $("messages").append(node);
-      node.scrollIntoView({ block: "nearest" });
-    }
-    await loadChats();
-    await refreshMe();
-  }).finally(() => {
-    button.textContent = "질문";
-    if (mine === session) button.disabled = false;
-  });
-});
-
-$("new-chat").onclick = () => run(async () => { await openChat(null); await loadChats(); });
-
-// ---------- 관리자 ----------
-function levelSelect(value, label, path) {
-  const select = el("select");
-  select.setAttribute("aria-label", label);
-  for (const [level, name] of Object.entries(LEVELS)) {
-    select.append(new Option(`Lv${level} ${name}`, level, false, Number(level) === value));
-  }
-  select.onchange = () => run(async () => {
-    try { await api(path, "PATCH", { level: Number(select.value) }); }
-    finally { await loadAdmin(); }
-  });
-  return select;
-}
-
-function fillTable(table, heads, rows) {
-  const line = (tag, cells) => {
-    const tr = el("tr");
-    tr.append(...cells.map(cell => { const td = el(tag); td.append(cell); return td; }));
-    return tr;
-  };
-  table.replaceChildren(line("th", heads), ...rows.map(cells => line("td", cells)));
-}
-
-async function loadAdmin() {
-  const { users, sections } = await api("/api/admin/permissions");
-  fillTable($("users"), ["사용자", "권한"], users.map(u =>
-    [`${u.name} (${u.username})`, levelSelect(u.level, `${u.name} 권한`, `/api/admin/users/${u.id}`)]));
-  fillTable($("sections"), ["문서 · 섹션", "등급"], sections.map(s =>
-    [`${s.document} · ${s.section}`, levelSelect(s.level, `${s.section} 등급`, `/api/admin/sections/${s.id}`)]));
-}
-
-function showAdmin(open) {
-  $("admin").hidden = !open;
-  $("layout").hidden = open;
-  $("admin-button").textContent = open ? "대화로 돌아가기" : "권한 관리";
-}
-
-$("admin-button").onclick = () => run(async () => {
-  const open = $("admin").hidden;
-  if (open) await loadAdmin();
-  showAdmin(open);
-});
-
-// ---------- 로그인 ----------
 $("demo").addEventListener("click", event => {
   const user = event.target.dataset.user;
   if (!user) return;
@@ -339,12 +135,11 @@ $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
   $("login-error").textContent = "";
   try {
-    const data = await api("/api/login", "POST",
-      { username: $("username").value, password: $("password").value });
-    token = data.access_token;
-    showAdmin(false);
-    await openChat(null);
-    await loadChats();
+    const body = JSON.stringify({ username: $("username").value, password: $("password").value });
+    token = (await api("/api/login", { method: "POST", body })).access_token;
+    const me = await api("/api/me");
+    $("who").textContent = me.name;
+    setBadge($("level"), me.level);
     $("login").hidden = true;
     $("workspace").hidden = false;
     $("question").focus();
@@ -353,7 +148,45 @@ $("login-form").addEventListener("submit", async event => {
   }
 });
 
-$("logout").onclick = () => signOut();
+$("logout").addEventListener("click", () => signOut());
+
+$("ask").addEventListener("submit", async event => {
+  event.preventDefault();
+  const current = session;
+  const button = $("ask").querySelector("button");
+  clearResult();
+  button.disabled = true;
+  $("ask-status").textContent = "문서를 찾고 답변을 쓰는 중입니다…";
+  try {
+    const body = JSON.stringify({ question: $("question").value });
+    const data = await api("/api/ask", { method: "POST", body });
+    if (current !== session) return;
+    $("ask-status").textContent = "";
+    $("answer").textContent = data.answer ?? "";
+    $("answer-error").textContent = data.answer_error ?? "";
+    $("chunks").replaceChildren(...data.chunks.map((chunk, i) => {
+      const li = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = `[${i + 1}] ${chunk.document} · ${chunk.section} `;
+      const badge = document.createElement("span");
+      setBadge(badge, chunk.min_level);
+      const score = document.createElement("span");
+      score.className = "score";
+      score.textContent = ` 유사도 ${chunk.score.toFixed(2)}`;
+      const content = document.createElement("p");
+      content.textContent = chunk.content;
+      li.append(title, badge, score, content);
+      return li;
+    }));
+    $("result").hidden = false;
+  } catch (error) {
+    if (current !== session) return;
+    if (error.status === 401) signOut("로그인이 만료되었습니다. 다시 로그인하세요.");
+    else $("ask-status").textContent = error.message;
+  } finally {
+    if (current === session) button.disabled = false;
+  }
+});
 </script>
 </body>
 </html>
